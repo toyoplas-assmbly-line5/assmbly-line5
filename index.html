@@ -3,191 +3,239 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>PT Toyoplas Manufacturing Indonesia - Assembly Line 5</title>
-    <!-- Tailwind CSS CDN -->
+    <title>Dashboard Kapasitas Assembly - PT Toyoplas</title>
     <script src="https://cdn.tailwindcss.com"></script>
-    <!-- FontAwesome CDN -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <!-- Chart.js CDN -->
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-    <!-- SheetJS CDN (Export Excel) -->
     <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
-    <!-- Firebase SDK -->
     <script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-database-compat.js"></script>
     <script>
-        tailwind.config = { darkMode: 'class', theme: { extend: { colors: { brandRed: '#E30613', brandBlue: '#002B66' } } } }
+        tailwind.config = {
+            darkMode: 'class',
+            theme: { extend: { colors: { brandRed: '#E30613', brandBlue: '#002B66' } } }
+        }
     </script>
-    <style>.login-bg { background: linear-gradient(135deg, #002B66 0%, #00122e 100%); }</style>
+    <style>
+        .clean-table th, .clean-table td { border: 1px solid #e2e8f0; white-space: nowrap; }
+        .dark .clean-table th, .dark .clean-table td { border: 1px solid #374151; }
+        .no-spin::-webkit-inner-spin-button, .no-spin::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+        .no-spin { -moz-appearance: textfield; }
+        .ct-input { width: 44px; }
+    </style>
 </head>
-<body class="bg-gray-100 dark:bg-gray-900 text-gray-800 dark:text-gray-100 min-h-screen transition-colors duration-200">
+<body class="bg-slate-100 dark:bg-gray-900 text-slate-800 dark:text-gray-100 min-h-screen flex flex-col">
 
-    <!-- LOGIN SCREEN -->
-    <div id="loginScreen" class="fixed inset-0 z-50 flex items-center justify-center login-bg p-4">
-        <div class="bg-white dark:bg-gray-800 rounded-2xl shadow-2xl p-6 sm:p-8 w-full max-w-md text-center border border-gray-200 dark:border-gray-700">
-            <div class="mb-6 flex justify-center">
-                <div class="p-3 bg-white rounded-xl shadow-md border border-gray-100 inline-block">
-                    <svg class="h-16 w-auto" viewBox="0 0 320 120" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <!-- HEADER -->
+    <header class="bg-white dark:bg-gray-800 border-b border-slate-200 dark:border-gray-700 sticky top-0 z-40">
+        <div class="max-w-[1600px] mx-auto px-3 py-2 flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5">
+                <div class="bg-slate-50 border border-slate-200 px-2 py-0.5 rounded">
+                    <svg class="h-6 w-auto" viewBox="0 0 320 120" fill="none" xmlns="http://www.w3.org/2000/svg">
                         <text x="160" y="65" text-anchor="middle" font-family="'Brush Script MT', cursive, sans-serif" font-weight="bold" font-style="italic" font-size="68" fill="#E30613">70Y0</text>
                         <text x="160" y="102" text-anchor="middle" font-family="'Arial Black', sans-serif" font-weight="900" font-size="34" fill="#002B66" letter-spacing="1">TOYOPLAS</text>
                     </svg>
                 </div>
-            </div>
-            <h2 class="text-xl font-bold text-gray-800 dark:text-white mb-1">Assembly Line 5</h2>
-            <p class="text-sm text-gray-500 dark:text-gray-400 mb-6">Sistem Monitoring Produksi 3 Shift</p>
-            <div class="space-y-4 text-left">
                 <div>
-                    <label class="block text-xs font-semibold text-gray-600 dark:text-gray-300 mb-1">PILIH HAK AKSES / PERAN</label>
-                    <select id="loginRole" class="w-full px-4 py-2.5 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-800 dark:text-white focus:ring-2 focus:ring-blue-500 focus:outline-none">
-                        <option value="operator">Operator (Mode Input Data)</option>
-                        <option value="admin_leader">Admin / Leader (Mode Edit & Akses Penuh)</option>
-                    </select>
+                    <h1 class="text-sm sm:text-base font-extrabold text-slate-900 dark:text-white leading-tight">Dashboard Capacity Assembly</h1>
+                    <p class="text-[10px] text-slate-500 dark:text-gray-400">PT Toyoplas Manufacturing Indonesia • Dept Assy P5</p>
                 </div>
-                <div id="passwordContainer" class="hidden">
-                    <label class="block text-xs font-semibold text-gray-600 dark:text-gray-300 mb-1">KATA SANDI (PASSWORD)</label>
-                    <div class="relative">
-                        <input type="password" id="loginPassword" placeholder="Masukkan kata sandi..." class="w-full pl-4 pr-10 py-2.5 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-800 dark:text-white focus:ring-2 focus:ring-blue-500 focus:outline-none">
-                        <button type="button" onclick="togglePasswordVisibility()" class="absolute inset-y-0 right-0 pr-3 flex items-center text-gray-400 hover:text-gray-200 focus:outline-none">
-                            <i id="togglePasswordIcon" class="fas fa-eye"></i>
-                        </button>
-                    </div>
-                </div>
-                <div id="loginError" class="hidden text-red-500 text-xs font-semibold mt-2">
-                    <i class="fas fa-exclamation-circle mr-1"></i> Kata sandi salah! Silakan coba lagi.
-                </div>
-                <button onclick="handleLogin()" type="button" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 rounded-lg shadow-lg transition duration-200 mt-2 flex items-center justify-center gap-2 cursor-pointer">
-                    <i class="fas fa-sign-in-alt"></i> Masuk Dashboard
+            </div>
+
+            <div class="flex items-center gap-1.5">
+                <span id="syncStatus" class="hidden sm:inline-flex items-center gap-1 text-[11px] px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
+                    <i class="fas fa-circle-notch fa-spin"></i> Sync
+                </span>
+                <button onclick="exportToExcel()" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold px-2.5 py-1 rounded-lg flex items-center gap-1">
+                    <i class="fas fa-file-excel"></i> <span>Unduh Excel</span>
+                </button>
+                <button onclick="resetDefaultData()" class="px-2 py-1 rounded-lg border border-slate-300 dark:border-gray-600 text-xs font-semibold hover:bg-slate-100 dark:hover:bg-gray-700">
+                    Reset
+                </button>
+                <button onclick="toggleDarkMode()" class="p-1.5 rounded-lg border border-slate-300 dark:border-gray-600 text-slate-600 dark:text-yellow-300 hover:bg-slate-100 dark:hover:bg-gray-700 text-xs">
+                    <i class="fas fa-moon dark:hidden"></i><i class="fas fa-sun hidden dark:inline"></i>
                 </button>
             </div>
         </div>
-    </div>
+    </header>
 
-    <!-- MAIN DASHBOARD SCREEN -->
-    <div id="dashboardScreen" class="hidden min-h-screen flex flex-col">
-        <header class="bg-brandBlue text-white shadow-lg sticky top-0 z-40">
-            <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-4">
-                <div class="flex items-center gap-4">
-                    <div class="bg-white p-2 rounded-lg shadow-inner flex items-center justify-center">
-                        <svg class="h-10 w-auto" viewBox="0 0 320 120" fill="none" xmlns="http://www.w3.org/2000/svg">
-                            <text x="160" y="65" text-anchor="middle" font-family="'Brush Script MT', cursive, sans-serif" font-weight="bold" font-style="italic" font-size="68" fill="#E30613">70Y0</text>
-                            <text x="160" y="102" text-anchor="middle" font-family="'Arial Black', sans-serif" font-weight="900" font-size="34" fill="#002B66" letter-spacing="1">TOYOPLAS</text>
+    <!-- MAIN CONTENT -->
+    <main class="max-w-[1600px] w-full mx-auto p-3 space-y-4 flex-1">
+
+        <!-- 1. INJECTION PART -->
+        <section class="bg-white dark:bg-gray-800 rounded-xl border border-slate-200 dark:border-gray-700 shadow-sm p-3 space-y-2.5">
+            <div class="flex flex-wrap items-center justify-between gap-2 pb-1.5 border-b border-slate-100 dark:border-gray-700">
+                <div class="flex items-center gap-2">
+                    <span class="w-5 h-5 rounded bg-brandBlue text-white text-[11px] font-extrabold flex items-center justify-center">1</span>
+                    <h2 class="text-xs sm:text-sm font-extrabold uppercase tracking-wide text-slate-900 dark:text-white">Injection Part</h2>
+                </div>
+                <span id="activeModelLabel" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-blue-50 text-brandBlue dark:bg-blue-900/40 dark:text-blue-200">
+                    MODEL 003 — PTG50-2723 PICASSO TILES
+                </span>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-3 items-center">
+                <div class="lg:col-span-3 flex items-center gap-2.5 p-2.5 rounded-lg bg-slate-50 dark:bg-gray-700/40 border border-slate-200 dark:border-gray-600">
+                    <div class="w-16 h-14 rounded-lg bg-white dark:bg-gray-800 border border-slate-200 dark:border-gray-600 flex items-center justify-center shrink-0">
+                        <svg class="w-12 h-10" viewBox="0 0 100 80" fill="none" xmlns="http://www.w3.org/2000/svg">
+                            <polygon points="15,25 65,12 85,22 35,35" fill="#dbeafe" stroke="#002B66" stroke-width="2.5"/>
+                            <polygon points="15,25 35,35 35,68 15,58" fill="#bfdbfe" stroke="#002B66" stroke-width="2.5"/>
+                            <polygon points="35,35 85,22 85,55 35,68" fill="#eff6ff" stroke="#002B66" stroke-width="2.5"/>
+                            <rect x="44" y="34" width="28" height="16" rx="2" fill="#fee2e2" stroke="#E30613" stroke-width="2"/>
                         </svg>
                     </div>
-                    <div>
-                        <h1 class="text-lg sm:text-xl font-bold tracking-wide">PT Toyoplas Manufacturing Indonesia</h1>
-                        <p class="text-xs text-blue-200 flex items-center gap-2 flex-wrap">
-                            <span>Assembly line 5</span><span>•</span>
-                            <span id="roleBadge" class="bg-blue-800 px-2 py-0.5 rounded text-[10px] font-semibold uppercase text-yellow-300"></span><span>•</span>
-                            <span id="syncStatus" class="text-emerald-300 text-[10px]"><i class="fas fa-circle-notch fa-spin"></i> Menghubungkan...</span>
-                        </p>
+                    <div class="text-xs space-y-0.5">
+                        <div class="font-bold text-slate-700 dark:text-gray-200">Total Kebutuhan Part</div>
+                        <div id="injTotalNeed" class="text-sm font-extrabold text-emerald-600 dark:text-emerald-400">0</div>
+                        <div class="text-[10px] text-slate-500 dark:text-gray-400">Komposisi/Set: <strong id="injPerSet">0</strong></div>
                     </div>
                 </div>
-                <div class="flex items-center gap-2 sm:gap-3">
-                    <button onclick="shareGeneral()" class="bg-teal-600 hover:bg-teal-700 text-white px-3 py-2 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition shadow">
-                        <i class="fas fa-share-alt"></i> <span class="hidden sm:inline">Bagikan</span>
-                    </button>
-                    <button onclick="exportToExcel()" class="bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-2 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition shadow">
-                        <i class="fas fa-file-excel"></i> <span class="hidden sm:inline">Excel</span>
-                    </button>
-                    <button onclick="toggleDarkMode()" class="bg-blue-800 hover:bg-blue-700 text-yellow-300 p-2 rounded-lg text-sm transition shadow">
-                        <i class="fas fa-moon dark:hidden"></i><i class="fas fa-sun hidden dark:inline"></i>
-                    </button>
-                    <button onclick="handleLogout()" class="bg-red-600 hover:bg-red-700 text-white px-3 py-2 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition shadow">
-                        <i class="fas fa-power-off"></i> <span class="hidden sm:inline">Keluar</span>
-                    </button>
+
+                <div class="lg:col-span-9 grid grid-cols-2 sm:grid-cols-4 md:grid-cols-6 xl:grid-cols-11 gap-1.5" id="injColorGrid"></div>
+            </div>
+        </section>
+
+        <!-- 2. ULTRASONIC PART -->
+        <section class="bg-white dark:bg-gray-800 rounded-xl border border-slate-200 dark:border-gray-700 shadow-sm p-3 space-y-2.5">
+            <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-100 dark:border-gray-700">
+                <div class="flex items-center gap-2">
+                    <span class="w-5 h-5 rounded bg-brandBlue text-white text-[11px] font-extrabold flex items-center justify-center">2</span>
+                    <h2 class="text-xs sm:text-sm font-extrabold uppercase tracking-wide text-slate-900 dark:text-white">Ultrasonic Part</h2>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-2">
+                    <div class="flex items-center gap-1.5 bg-emerald-50 dark:bg-emerald-900/30 border border-emerald-400 dark:border-emerald-700 px-2.5 py-0.5 rounded-lg">
+                        <label class="text-xs font-extrabold text-emerald-900 dark:text-emerald-200">Order =</label>
+                        <input id="orderInput" type="number" min="0" oninput="updateOrder(this.value)"
+                            class="no-spin w-24 text-xs font-extrabold text-right px-1.5 py-0.5 rounded border border-emerald-500 bg-white dark:bg-gray-700 text-slate-900 dark:text-white">
+                    </div>
+                    <select id="modelDropdown" onchange="selectModel(this.value)"
+                        class="text-xs font-bold border border-slate-300 dark:border-gray-600 rounded-lg px-2 py-1 bg-slate-50 dark:bg-gray-700">
+                    </select>
                 </div>
             </div>
-        </header>
 
-        <main class="flex-grow max-w-7xl w-full mx-auto px-4 py-6 space-y-6">
-            <!-- TOOLBAR -->
-            <div class="bg-white dark:bg-gray-800 rounded-xl p-4 shadow-sm border border-gray-200 dark:border-gray-700 flex flex-wrap items-center justify-between gap-4">
-                <div class="flex flex-wrap items-center gap-4">
-                    <div>
-                        <label class="block text-xs text-gray-500 dark:text-gray-400">Pilih Tanggal:</label>
-                        <input type="date" id="selectedDate" onchange="renderAll()" class="px-3 py-1.5 rounded-lg border border-gray-300 dark:border-gray-600 bg-gray-50 dark:bg-gray-700 text-sm font-semibold">
-                    </div>
-                    <div>
-                        <label class="block text-xs text-gray-500 dark:text-gray-400">Pilih Shift Kerja:</label>
-                        <select id="selectedShift" onchange="renderAll()" class="px-3 py-1.5 rounded-lg border border-gray-300 dark:border-gray-600 bg-blue-50 dark:bg-gray-700 text-sm font-bold text-blue-700 dark:text-blue-300">
-                            <option value="Shift 1">Shift 1 (08:00 - 16:00)</option>
-                            <option value="Shift 2">Shift 2 (16:00 - 23:00)</option>
-                            <option value="Shift 3">Shift 3 (00:00 - 08:00)</option>
-                        </select>
-                    </div>
+            <!-- Baris Pilihan Model 1 s.d. Model 27 -->
+            <div class="flex items-center gap-1 overflow-x-auto pb-1" id="modelPillsBar"></div>
+
+            <!-- Tabel Ultrasonic Process -->
+            <div class="overflow-x-auto border border-slate-200 dark:border-gray-700 rounded-lg">
+                <table class="clean-table w-full text-[11px] border-collapse">
+                    <thead class="bg-slate-100 dark:bg-gray-700 font-bold text-center">
+                        <tr>
+                            <th rowspan="2" class="px-1.5 py-1 text-left bg-slate-100 dark:bg-gray-700">Ultrasonic Process</th>
+                            <th colspan="6" class="px-1 py-1 bg-blue-50 dark:bg-blue-900/30 text-brandBlue dark:text-blue-200">Parameter Proses</th>
+                            <th colspan="11" class="px-1 py-1 bg-amber-50 dark:bg-amber-900/30 text-amber-900 dark:text-amber-200">Kebutuhan Warna (w-1 s.d. w-11)</th>
+                            <th rowspan="2" class="px-1.5 py-1 bg-slate-800 text-white">Total</th>
+                        </tr>
+                        <tr>
+                            <th class="px-1 py-1 bg-slate-50 dark:bg-gray-700/80">Mag</th>
+                            <th class="px-1 py-1 bg-slate-50 dark:bg-gray-700/80">Up</th>
+                            <th class="px-1 py-1 bg-slate-50 dark:bg-gray-700/80">Low</th>
+                            <th class="px-1 py-1 bg-slate-50 dark:bg-gray-700/80">MP</th>
+                            <th class="px-1 py-1 bg-blue-50/70 dark:bg-blue-900/20">CT</th>
+                            <th class="px-1 py-1 bg-emerald-50/70 dark:bg-emerald-900/20">Out/Jam</th>
+                            <th class="px-1 py-1 bg-red-600 text-white">Red</th>
+                            <th class="px-1 py-1 bg-yellow-400 text-gray-900">Yellow</th>
+                            <th class="px-1 py-1 bg-blue-600 text-white">Blue</th>
+                            <th class="px-1 py-1 bg-green-600 text-white">Geen</th>
+                            <th class="px-1 py-1 bg-purple-600 text-white">Violet</th>
+                            <th class="px-1 py-1 bg-orange-500 text-white">Orange</th>
+                            <th class="px-1 py-1 bg-pink-500 text-white">Pink</th>
+                            <th class="px-1 py-1 bg-sky-400 text-gray-900">L Blue</th>
+                            <th class="px-1 py-1 bg-amber-200 text-gray-900">L Yelow</th>
+                            <th class="px-1 py-1 bg-slate-100 text-slate-800">Transf</th>
+                            <th class="px-1 py-1 bg-indigo-400 text-white">Lilac</th>
+                        </tr>
+                    </thead>
+                    <tbody id="ultraTableBody"></tbody>
+                    <tfoot id="ultraTableFoot" class="bg-slate-100 dark:bg-gray-700 font-bold"></tfoot>
+                </table>
+            </div>
+        </section>
+
+        <!-- 3. PACKING PROCESS -->
+        <section class="bg-white dark:bg-gray-800 rounded-xl border border-slate-200 dark:border-gray-700 shadow-sm p-3 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2 pb-1.5 border-b border-slate-100 dark:border-gray-700">
+                <div class="flex items-center gap-2">
+                    <span class="w-5 h-5 rounded bg-brandBlue text-white text-[11px] font-extrabold flex items-center justify-center">3</span>
+                    <h2 class="text-xs sm:text-sm font-extrabold uppercase tracking-wide text-slate-900 dark:text-white">Packing Process</h2>
                 </div>
                 <div class="flex items-center gap-2">
-                    <button onclick="exportBackupJSON()" class="bg-gray-200 dark:bg-gray-700 hover:bg-gray-300 text-gray-700 dark:text-gray-200 px-3 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1">
-                        <i class="fas fa-download"></i> Backup
-                    </button>
-                    <label class="bg-gray-200 dark:bg-gray-700 hover:bg-gray-300 text-gray-700 dark:text-gray-200 px-3 py-1.5 rounded-lg text-xs font-medium cursor-pointer flex items-center gap-1">
-                        <i class="fas fa-upload"></i> Restore <input type="file" id="restoreFile" accept=".json" onchange="importBackupJSON(event)" class="hidden">
-                    </label>
+                    <span class="text-[11px] text-slate-500 dark:text-gray-400">Standar Kerja: 7 Jam / Shift</span>
+                    <div class="inline-flex rounded-lg border border-slate-200 dark:border-gray-600 overflow-hidden text-[11px] font-bold">
+                        <button id="packTabActive" onclick="switchPackView('active')" class="px-2.5 py-1 bg-brandBlue text-white">Model Aktif</button>
+                        <button id="packTabAll" onclick="switchPackView('all')" class="px-2.5 py-1 bg-slate-50 dark:bg-gray-700 text-slate-600 dark:text-gray-300">Semua Model (1–27)</button>
+                    </div>
                 </div>
             </div>
 
-            <!-- KPI CARDS -->
-            <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
-                <div class="bg-white dark:bg-gray-800 rounded-xl p-4 shadow-sm border-l-4 border-blue-500">
-                    <p class="text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase">Total Target Shift</p>
-                    <h3 class="text-2xl font-bold text-gray-800 dark:text-white mt-1" id="kpiTarget">0</h3>
+            <!-- Baris Atas: Parameter Packing + Input Description / Man Power / Model -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-3">
+                <!-- Kiri: Parameter Packing + Rekap Bentuk Part -->
+                <div class="lg:col-span-4 space-y-2.5">
+                    <div class="p-3 rounded-lg bg-slate-50 dark:bg-gray-700/40 border border-slate-200 dark:border-gray-600 space-y-2 text-xs">
+                        <div class="font-extrabold uppercase text-slate-700 dark:text-gray-200 pb-1 border-b border-slate-200 dark:border-gray-600">
+                            Parameter Packing (Auto)
+                        </div>
+                        <div class="flex items-center justify-between">
+                            <span class="font-semibold">Total / Days (7h | 14h | 21h)</span>
+                            <span id="packDaysText" class="font-extrabold text-amber-700 dark:text-amber-300">0,0 | 0,0 | 0,0 hari</span>
+                        </div>
+                        <div class="flex items-center justify-between">
+                            <span class="font-semibold">No of MP (Otomatis)</span>
+                            <span id="packNoOfMp" class="font-extrabold text-brandBlue dark:text-blue-300">0</span>
+                        </div>
+                        <div class="flex items-center justify-between">
+                            <span class="font-semibold">Bottle Neck / C.T (Detik)</span>
+                            <span id="packBottleNeck" class="font-extrabold text-rose-600 dark:text-rose-400">0</span>
+                        </div>
+                        <div class="flex items-center justify-between">
+                            <span class="font-semibold">Output / Jam</span>
+                            <span id="packOutHr" class="font-extrabold text-emerald-700 dark:text-emerald-400">0</span>
+                        </div>
+                        <div class="flex items-center justify-between pt-1 border-t border-slate-200 dark:border-gray-600">
+                            <span class="font-semibold">Output / Hari (7h)</span>
+                            <span id="packOutDay" class="font-extrabold text-brandBlue dark:text-blue-300">0</span>
+                        </div>
+                    </div>
+
+                    <div class="p-3 rounded-lg bg-white dark:bg-gray-800 border border-slate-200 dark:border-gray-600 space-y-1.5 text-xs">
+                        <div class="font-extrabold uppercase text-slate-700 dark:text-gray-200 pb-1 border-b border-slate-100 dark:border-gray-700">
+                            Rekap Bentuk Part
+                        </div>
+                        <div id="shapeSummaryBox" class="space-y-1.5"></div>
+                    </div>
                 </div>
-                <div class="bg-white dark:bg-gray-800 rounded-xl p-4 shadow-sm border-l-4 border-emerald-500">
-                    <p class="text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase">Barang OK (Finish)</p>
-                    <h3 class="text-2xl font-bold text-emerald-600 dark:text-emerald-400 mt-1" id="kpiOutput">0</h3>
-                </div>
-                <div class="bg-white dark:bg-gray-800 rounded-xl p-4 shadow-sm border-l-4 border-red-500">
-                    <p class="text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase">Total Barang NG</p>
-                    <h3 class="text-2xl font-bold text-red-600 dark:text-red-400 mt-1" id="kpiReject">0</h3>
-                </div>
-                <div class="bg-white dark:bg-gray-800 rounded-xl p-4 shadow-sm border-l-4 border-yellow-500">
-                    <p class="text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase">Rata-Rata Efisiensi</p>
-                    <h3 class="text-2xl font-bold text-yellow-600 dark:text-yellow-400 mt-1" id="kpiEfficiency">0%</h3>
+
+                <!-- Kanan: Tabel Input Description | Man Power | Model (bisa diisi ) -->
+                <div class="lg:col-span-8 space-y-2">
+                    <div id="packViewActive" class="overflow-x-auto border border-slate-200 dark:border-gray-700 rounded-lg">
+                        <table class="clean-table w-full text-[11px] border-collapse">
+                            <thead class="bg-slate-100 dark:bg-gray-700 font-bold text-center">
+                                <tr>
+                                    <th class="px-2 py-1.5 text-left">Description</th>
+                                    <th class="px-2 py-1.5">Man power</th>
+                                    <th class="px-2 py-1.5 bg-blue-50 dark:bg-blue-900/30 text-brandBlue dark:text-blue-200" id="packActiveModelHead">Model</th>
+                                </tr>
+                            </thead>
+                            <tbody id="packStageActiveBody"></tbody>
+                            <tfoot id="packStageActiveFoot" class="bg-slate-100 dark:bg-gray-700 font-bold"></tfoot>
+                        </table>
+                    </div>
+
+                    <div id="packViewAll" class="hidden overflow-x-auto border border-slate-200 dark:border-gray-700 rounded-lg max-h-[380px]">
+                        <table class="clean-table w-full text-[11px] border-collapse">
+                            <thead id="packStageAllHead" class="bg-slate-100 dark:bg-gray-700 font-bold text-center sticky top-0 z-10"></thead>
+                            <tbody id="packStageAllBody"></tbody>
+                            <tfoot id="packStageAllFoot" class="bg-slate-100 dark:bg-gray-700 font-bold"></tfoot>
+                        </table>
+                    </div>
                 </div>
             </div>
+        </section>
 
-            <!-- CHARTS -->
-            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                <div class="bg-white dark:bg-gray-800 p-5 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700">
-                    <h3 class="text-sm font-bold text-gray-800 dark:text-white mb-4"><i class="fas fa-chart-bar text-blue-500 mr-2"></i>Target vs Actual Output</h3>
-                    <div class="h-64"><canvas id="machineChart"></canvas></div>
-                </div>
-                <div class="bg-white dark:bg-gray-800 p-5 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700">
-                    <h3 class="text-sm font-bold text-gray-800 dark:text-white mb-4"><i class="fas fa-chart-line text-emerald-500 mr-2"></i>GRAFIK PRODUKSI PERJAM </h3>
-                    <div class="h-64"><canvas id="hourlyChart"></canvas></div>
-                </div>
-            </div>
+    </main>
 
-            <!-- TABLE -->
-            <div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 overflow-hidden">
-                <div class="p-4 border-b border-gray-200 dark:border-gray-700 flex justify-between items-center">
-                    <h3 class="font-bold text-gray-800 dark:text-white"><i class="fas fa-list-alt text-brandBlue dark:text-blue-400 mr-2"></i>Input Data 18 Mesin (MC-01 s.d. MC-18)</h3>
-                    <span id="activeShiftLabel" class="text-xs font-bold text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-gray-700 px-2 py-1 rounded">Shift 1</span>
-                </div>
-                <div class="overflow-x-auto">
-                    <table class="w-full text-xs text-left border-collapse">
-                        <thead class="bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-200 uppercase font-semibold">
-                            <tr>
-                                <th class="p-3 border-b">Machine</th>
-                                <th class="p-3 border-b min-w-[220px]">Operator & Rincian Jam Kerja (Raw / OK)</th>
-                                <th class="p-3 border-b min-w-[140px]">Part Name</th>
-                                <th class="p-3 border-b text-center min-w-[90px]">Target (pcs)</th>
-                                <th class="p-3 border-b text-center min-w-[100px]">Actual Output</th>
-                                <th class="p-3 border-b text-center min-w-[90px]">Total NG</th>
-                                <th class="p-3 border-b text-center min-w-[100px]">Cycle Time (s)</th>
-                            </tr>
-                        </thead>
-                        <tbody id="tableBody" class="divide-y divide-gray-200 dark:divide-gray-700"></tbody>
-                    </table>
-                </div>
-            </div>
-        </main>
-        <footer class="bg-white dark:bg-gray-800 border-t border-gray-200 dark:border-gray-700 py-4 text-center text-xs text-gray-500 dark:text-gray-400 mt-auto">
-            © 2026 PT Toyoplas Manufacturing Indonesia - Assembly Line 5.
-        </footer>
-    </div>
-
-    <!-- SCRIPT LOGIC -->
     <script>
         const firebaseConfig = {
             apiKey: "AIzaSyBayWf1wiJtDPfT7J3w0A3yCAJYAzLg-dA",
@@ -202,252 +250,522 @@
         if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
         const db = firebase.database();
 
-        // Rincian Jam Kerja per Shift (Shift 3 istirahat di 04:00 - 05:00)
-        const SHIFTS_CONFIG = {
-            "Shift 1": ['08:00 - 09:00', '09:00 - 10:00', '10:00 - 11:00', '11:00 - 12:00', '12:00 - 13:00 (ISTIRAHAT)', '13:00 - 14:00', '14:00 - 15:00', '15:00 - 16:00'],
-            "Shift 2": ['16:00 - 17:00', '17:00 - 18:00', '18:00 - 19:00 (ISTIRAHAT)', '19:00 - 20:00', '20:00 - 21:00', '21:00 - 22:00', '22:00 - 23:00'],
-            "Shift 3": ['00:00 - 01:00', '01:00 - 02:00', '02:00 - 03:00', '03:00 - 04:00', '04:00 - 05:00 (ISTIRAHAT)', '05:00 - 06:00', '06:00 - 07:00', '07:00 - 08:00']
-        };
+        const COLOR_NAMES = ['Red', 'Yellow', 'Blue', 'Geen', 'Violet', 'Orange', 'Pink', 'L Blue', 'L Yelow', 'Transfarant', 'Lilac'];
 
-        // Waktu shift bersih dalam detik (8 jam total - 1 jam istirahat = 7 jam kerja efektif = 25.200 detik)
-        const NET_SHIFT_SECONDS = 7 * 3600; 
+        const MODELS_LIST = [
+            { id: 'MODEL 001', short: 'Model 1', name: 'PT100-7062 WITH CARRY BAG PICASSO TILES' },
+            { id: 'MODEL 002', short: 'Model 2', name: 'PT100-7062 PICASSO TILES' },
+            { id: 'MODEL 003', short: 'Model 3', name: 'PTG50-2723 PICASSO TILES' },
+            { id: 'MODEL 004', short: 'Model 4', name: 'PT101-2402 PICASSO TILES' },
+            { id: 'MODEL 005', short: 'Model 5', name: 'PT101-NB-2402 PICASSO TILES' },
+            { id: 'MODEL 006', short: 'Model 6', name: 'PT60-7031 WITH CARRY BAG PICASSO TILES' },
+            { id: 'MODEL 007', short: 'Model 7', name: 'PT61-2396 PICASSO TILES' },
+            { id: 'MODEL 008', short: 'Model 8', name: 'PT61-NB-2396 PICASSO TILES' },
+            { id: 'MODEL 009', short: 'Model 9', name: 'PTA10-7285 PICASSO TILES' },
+            { id: 'MODEL 010', short: 'Model 10', name: 'PTA101-4826 PICASSO TILES' },
+            { id: 'MODEL 011', short: 'Model 11', name: 'PB101-7308 PICASSO TILES' },
+            { id: 'MODEL 012', short: 'Model 12', name: 'PTG150-2785 PICASSO TILES' },
+            { id: 'MODEL 013', short: 'Model 13', name: 'PTG120' },
+            { id: 'MODEL 014', short: 'Model 14', name: 'PTG100-2778 PICASSO TILES' },
+            { id: 'MODEL 015', short: 'Model 15', name: 'PTG71-3010 PICASSO TILES' },
+            { id: 'MODEL 016', short: 'Model 16', name: 'PTG70' },
+            { id: 'MODEL 017', short: 'Model 17', name: 'PTG50' },
+            { id: 'MODEL 018', short: 'Model 18', name: 'PTG40-3379 PICASSO TILES' },
+            { id: 'MODEL 019', short: 'Model 19', name: 'PN01 PICASSO TILES' },
+            { id: 'MODEL 020', short: 'Model 20', name: 'PN02 PICASSO TILES' },
+            { id: 'MODEL 021', short: 'Model 21', name: 'PN12 PICASSO TILES' },
+            { id: 'MODEL 022', short: 'Model 22', name: 'PTQ11 PICASSO TILES' },
+            { id: 'MODEL 023', short: 'Model 23', name: 'PTQ12 PICASSO TILES' },
+            { id: 'MODEL 024', short: 'Model 24', name: 'PTQ14 PICASSO TILES' },
+            { id: 'MODEL 025', short: 'Model 25', name: 'PTQ15 PICASSO TILES' },
+            { id: 'MODEL 026', short: 'Model 26', name: 'PTQ25 PICASSO TILES' },
+            { id: 'MODEL 027', short: 'Model 27', name: 'PTQ27 PICASSO TILES' }
+        ];
 
-        let currentRole = null, machineChart = null, hourlyChart = null, globalDatabaseCache = {};
+        const PACKING_STAGES_DEFAULT = [
+            { desc: 'Pembuatan color Box ( Lipat,Pasang Handle)', mp: 1, vals: [10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10] },
+            { desc: 'Assy part 1', mp: 2, vals: [10,10,20,10,10,10,10,10,10,10,10,20,20,20,20,20,20,20,25,25,25,10,10,10,10,10,10] },
+            { desc: 'Assy part 2', mp: 3, vals: [20,20,20,20,20,20,20,20,0,0,20,20,20,20,20,20,20,20,0,0,0,20,20,20,20,20,20] },
+            { desc: 'Assy part 3', mp: 4, vals: [25,25,20,25,25,20,20,20,0,0,25,20,20,20,20,20,20,20,0,0,0,25,25,25,25,25,25] },
+            { desc: 'Assy part 4', mp: 5, vals: [0,0,0,0,0,0,0,0,0,0,0,25,20,20,20,20,0,0,0,0,0,0,0,0,0,0,0] },
+            { desc: 'Pasang Manual Book/Bag/Tutup Cover/Round Tape', mp: 6, vals: [10,10,10,10,10,10,10,10,0,0,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10] },
+            { desc: 'Timbang/Packing / Tape', mp: 7, vals: [10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,0,0,0,10,10,10,10,10,10] },
+            { desc: 'Material Suplay', mp: 8, vals: [20,20,20,20,20,20,20,20,0,0,20,20,20,20,20,20,15,15,15,15,15,20,20,20,20,20,20] },
+            { desc: 'Material Handle', mp: 9, vals: [0,0,0,0,0,0,0,0,0,0,0,10,10,10,0,0,0,0,0,0,0,0,0,0,0,0,0] }
+        ];
 
-        window.onload = function() {
-            document.getElementById('selectedDate').value = new Date().toISOString().split('T')[0];
-            document.getElementById('loginRole').addEventListener('change', e => {
-                const pc = document.getElementById('passwordContainer');
-                document.getElementById('loginError').classList.add('hidden');
-                e.target.value === 'admin_leader' ? pc.classList.remove('hidden') : pc.classList.add('hidden');
+        const ULTRASONIC_ROWS = [
+            { desc: 'Round Hole', ct: 5.142857142857143, mp: 1, magnet: 8, upper: true, lower: true, shape: 'circle' },
+            { desc: 'Small Squre / Manual', ct: 5.142857142857143, mp: 1, magnet: 8, upper: true, lower: true, shape: 'square' },
+            { desc: 'Isosceles Right', ct: 5.142857142857143, mp: 1, magnet: 6, upper: true, lower: true, shape: 'triangle' },
+            { desc: 'Long Isosceles Triangle', ct: 5.142857142857143, mp: 1, magnet: 8, upper: true, lower: true, shape: 'triangle' },
+            { desc: 'Round Hole', ct: 5.142857142857143, mp: 1, magnet: 8, upper: true, lower: true, shape: 'triangle' },
+            { desc: 'Small Squre / Manual', ct: 5.142857142857143, mp: 1, magnet: 8, upper: true, lower: true, shape: 'square' },
+            { desc: 'Equilaterial Triangle', ct: 5.142857142857143, mp: 1, magnet: 6, upper: false, lower: true, shape: 'square' },
+            { desc: 'Isosceles Right', ct: 5.142857142857143, mp: 1, magnet: 6, upper: false, lower: true, shape: 'triangle' },
+            { desc: 'Long Isosceles Triangle', ct: 5.142857142857143, mp: 1, magnet: 8, upper: false, lower: true, shape: 'triangle' },
+            { desc: 'Equilaterial Triangle', ct: 5.142857142857143, mp: 1, magnet: 6, upper: false, lower: true, shape: 'triangle' },
+            { desc: 'Equilaterial Triangle', ct: 5.142857142857143, mp: 1, magnet: 6, upper: false, lower: true, shape: 'triangle' },
+            { desc: 'Large Square', ct: 9.0, mp: 1, magnet: 16, upper: false, lower: true, shape: 'circle' },
+            { desc: 'Large Square', ct: 9.0, mp: 1, magnet: 16, upper: true, lower: true, shape: 'square' },
+            { desc: 'Small Squre / Auto', ct: 1.8, mp: 2, magnet: 8, upper: true, lower: true, shape: 'square' },
+            { desc: 'Small Square Nano', ct: 5.142857142857143, mp: 1, magnet: 4, upper: true, lower: true, shape: 'square' },
+            { desc: 'Equilateral Triangle Nano', ct: 5.142857142857143, mp: 1, magnet: 3, upper: true, lower: true, shape: 'triangle' },
+            { desc: 'Isosceles Right Triangle Nano', ct: 5.142857142857143, mp: 1, magnet: 3, upper: true, lower: true, shape: 'triangle' },
+            { desc: 'Long Isosceles Triangle Nano', ct: 5.142857142857143, mp: 1, magnet: 5, upper: true, lower: true, shape: 'triangle' },
+            { desc: 'Long Right Triangle Nano', ct: 5.142857142857143, mp: 1, magnet: 3, upper: true, lower: true, shape: 'triangle' },
+            { desc: 'Marble Ball', ct: 5.142857142857143, mp: 1, magnet: 1, upper: true, lower: true, shape: 'circle' }
+        ];
+
+        let packViewMode = 'active';
+
+        function createDefaultState() {
+            const machines = ULTRASONIC_ROWS.map(r => ({ ...r }));
+            const matrix = {};
+            const orders = {};
+            const packingStages = PACKING_STAGES_DEFAULT.map(s => ({ desc: s.desc, mp: s.mp, vals: [...s.vals] }));
+
+            MODELS_LIST.forEach(m => {
+                orders[m.id] = m.id === 'MODEL 003' ? 30000 : 0;
+                matrix[m.id] = Array.from({ length: 20 }, () => Array(11).fill(0));
             });
-            if (localStorage.getItem('theme') === 'dark') document.documentElement.classList.add('dark');
-            setupRealtimeSync();
-        };
 
-        function togglePasswordVisibility() {
-            const pi = document.getElementById('loginPassword'), ic = document.getElementById('togglePasswordIcon');
-            if (pi.type === 'password') { pi.type = 'text'; ic.className = 'fas fa-eye-slash'; }
-            else { pi.type = 'password'; ic.className = 'fas fa-eye'; }
+            const m12Data = {
+                1: [6, 6, 6, 6, 5, 6, 6, 6, 0, 0, 0],
+                2: [2, 2, 2, 2, 1, 1, 1, 1, 0, 0, 0],
+                3: [2, 2, 2, 1, 2, 2, 2, 1, 0, 0, 0],
+                4: [2, 3, 2, 2, 3, 3, 2, 2, 0, 0, 0],
+                5: [1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0]
+            };
+            Object.entries(m12Data).forEach(([rIdx, arr]) => {
+                matrix['MODEL 001'][rIdx] = [...arr];
+                matrix['MODEL 002'][rIdx] = [...arr];
+            });
+            matrix['MODEL 003'][1] = [3, 3, 2, 5, 2, 4, 4, 2, 0, 0, 0];
+            matrix['MODEL 003'][2] = [2, 2, 2, 2, 1, 1, 1, 1, 0, 0, 0];
+            matrix['MODEL 003'][3] = [2, 2, 2, 1, 2, 2, 2, 1, 0, 0, 0];
+            matrix['MODEL 003'][4] = [2, 3, 2, 2, 3, 3, 2, 2, 0, 0, 0];
+            matrix['MODEL 003'][5] = [1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0];
+
+            return {
+                selectedModelId: 'MODEL 003',
+                machines,
+                matrix,
+                orders,
+                packingStages
+            };
         }
 
-        function setupRealtimeSync() {
-            const ref = db.ref('toyoplas_production_v3');
+        let appState = createDefaultState();
+
+        window.onload = function() {
+            if (localStorage.getItem('theme') === 'dark') document.documentElement.classList.add('dark');
+            const sel = document.getElementById('modelDropdown');
+            MODELS_LIST.forEach(m => {
+                const opt = document.createElement('option');
+                opt.value = m.id;
+                opt.textContent = `${m.short} (${m.id}) — ${m.name}`;
+                sel.appendChild(opt);
+            });
+            setupSync();
+        };
+
+        function switchPackView(mode) {
+            packViewMode = mode;
+            const isAct = mode === 'active';
+            document.getElementById('packViewActive').classList.toggle('hidden', !isAct);
+            document.getElementById('packViewAll').classList.toggle('hidden', isAct);
+            document.getElementById('packTabActive').className = isAct
+                ? 'px-2.5 py-1 bg-brandBlue text-white'
+                : 'px-2.5 py-1 bg-slate-50 dark:bg-gray-700 text-slate-600 dark:text-gray-300';
+            document.getElementById('packTabAll').className = !isAct
+                ? 'px-2.5 py-1 bg-brandBlue text-white'
+                : 'px-2.5 py-1 bg-slate-50 dark:bg-gray-700 text-slate-600 dark:text-gray-300';
+            if (!isAct) renderPackingStageAll();
+        }
+
+        function setupSync() {
+            const ref = db.ref('toyoplas_v2_packing');
             ref.on('value', snap => {
                 const val = snap.val();
-                globalDatabaseCache = val ? val : createInitialDataLocal();
-                if (!val) ref.set(globalDatabaseCache);
-                document.getElementById('syncStatus').innerHTML = '<i class="fas fa-check-circle"></i> Terhubung';
-                if (!document.activeElement || document.activeElement.tagName !== 'INPUT') renderAll();
-                else renderKPIAndCharts();
+                if (val && val.machines && val.matrix && val.orders && val.packingStages) {
+                    appState = { ...createDefaultState(), ...val };
+                } else {
+                    appState = createDefaultState();
+                    ref.set(appState);
+                }
+                document.getElementById('syncStatus').innerHTML = '<i class="fas fa-check-circle"></i> Live';
+                const tag = document.activeElement ? document.activeElement.tagName : '';
+                if (tag !== 'INPUT') {
+                    renderAll();
+                } else {
+                    renderDynamicValues();
+                }
             }, () => {
-                document.getElementById('syncStatus').innerHTML = '<i class="fas fa-exclamation-triangle text-yellow-300"></i> Offline';
-                globalDatabaseCache = JSON.parse(localStorage.getItem('toyoplas_db_v4')) || createInitialDataLocal();
+                document.getElementById('syncStatus').innerHTML = '<i class="fas fa-wifi-slash"></i> Lokal';
+                const c = localStorage.getItem('toyoplas_v2_packing_cache');
+                if (c) appState = { ...createDefaultState(), ...JSON.parse(c) };
                 renderAll();
             });
         }
 
-        function createInitialDataLocal() {
-            const date = new Date().toISOString().split('T')[0], data = { [date]: {} };
-            ['Shift 1', 'Shift 2', 'Shift 3'].forEach(s => {
-                data[date][s] = [];
-                for (let i = 1; i <= 18; i++) {
-                    const mn = String(i).padStart(2, '0'), hourly = {};
-                    SHIFTS_CONFIG[s].forEach(sh => hourly[sh] = { raw: 0, finish: 0 });
-                    const target = 100;
-                    const cycleTime = Math.round(NET_SHIFT_SECONDS / target);
-                    data[date][s].push({ machine: `MC-${mn}`, operator: `Operator ${mn}`, partName: `Part-A${mn}`, target, totalReject: 0, cycleTime, hourly });
-                }
-            });
-            return data;
+        function saveState() {
+            localStorage.setItem('toyoplas_v2_packing_cache', JSON.stringify(appState));
+            db.ref('toyoplas_v2_packing').set(appState).catch(() => {});
         }
 
-        function handleLogin() {
-            const role = document.getElementById('loginRole').value, pass = document.getElementById('loginPassword').value, err = document.getElementById('loginError');
-            if (role === 'admin_leader') {
-                if (pass === 'assemblyline5') { currentRole = 'admin_leader'; err.classList.add('hidden'); showDashboard('Admin / Leader'); }
-                else err.classList.remove('hidden');
-            } else { currentRole = 'operator'; err.classList.add('hidden'); showDashboard('Operator'); }
-        }
-
-        function showDashboard(rn) {
-            document.getElementById('loginScreen').classList.add('hidden');
-            document.getElementById('dashboardScreen').classList.remove('hidden');
-            document.getElementById('roleBadge').innerText = rn;
+        function selectModel(mId) {
+            appState.selectedModelId = mId;
+            saveState();
             renderAll();
         }
 
-        function handleLogout() {
-            document.getElementById('dashboardScreen').classList.add('hidden');
-            document.getElementById('loginScreen').classList.remove('hidden');
-            document.getElementById('loginPassword').value = '';
-            document.getElementById('loginError').classList.add('hidden');
+        function updateOrder(val) {
+            appState.orders[appState.selectedModelId] = Math.max(0, Number(val) || 0);
+            saveState();
+            renderDynamicValues();
         }
 
-        function getShiftData() {
-            const date = document.getElementById('selectedDate').value || new Date().toISOString().split('T')[0];
-            const shift = document.getElementById('selectedShift').value || 'Shift 1';
-            if (!globalDatabaseCache[date]) globalDatabaseCache[date] = {};
-            if (!globalDatabaseCache[date][shift]) {
-                globalDatabaseCache[date][shift] = [];
-                for (let i = 1; i <= 18; i++) {
-                    const mn = String(i).padStart(2, '0'), hourly = {};
-                    SHIFTS_CONFIG[shift].forEach(s => hourly[s] = { raw: 0, finish: 0 });
-                    const target = 100;
-                    const cycleTime = Math.round(NET_SHIFT_SECONDS / target);
-                    globalDatabaseCache[date][shift].push({ machine: `MC-${mn}`, operator: `Operator ${mn}`, partName: `Part-A${mn}`, target, totalReject: 0, cycleTime, hourly });
-                }
-                saveDB();
+        function updateMachineField(rIdx, field, val) {
+            if (field === 'upper' || field === 'lower') {
+                appState.machines[rIdx][field] = Boolean(val);
+            } else {
+                appState.machines[rIdx][field] = Math.max(0, parseFloat(val) || 0);
             }
-            return globalDatabaseCache[date][shift];
+            saveState();
+            renderDynamicValues();
         }
 
-        function saveDB() {
-            localStorage.setItem('toyoplas_db_v4', JSON.stringify(globalDatabaseCache));
-            db.ref('toyoplas_production_v3').set(globalDatabaseCache).catch(() => {});
+        function updateMatrixCell(rIdx, cIdx, val) {
+            appState.matrix[appState.selectedModelId][rIdx][cIdx] = Math.max(0, Number(val) || 0);
+            saveState();
+            renderDynamicValues();
+        }
+
+        function updatePackStageVal(sIdx, mIdx, val) {
+            const num = val === '' ? 0 : Math.max(0, parseFloat(val) || 0);
+            appState.packingStages[sIdx].vals[mIdx] = num;
+            saveState();
+            renderDynamicValues();
+            if (packViewMode === 'all') updatePackAllFooter(mIdx);
+        }
+
+        function updatePackStageMp(sIdx, val) {
+            appState.packingStages[sIdx].mp = Math.max(0, Number(val) || 0);
+            saveState();
+        }
+
+        function calcModelPackingStats(mIdx) {
+            let noOfMp = 0;
+            let bottleNeck = 0;
+            appState.packingStages.forEach(st => {
+                const v = Number(st.vals[mIdx] || 0);
+                if (v > 0) {
+                    noOfMp += 1;
+                    if (v > bottleNeck) bottleNeck = v;
+                }
+            });
+            const outHr = bottleNeck > 0 ? Math.round(3600 / bottleNeck) : 0;
+            const outDay = outHr * 7;
+            return { noOfMp, bottleNeck, outHr, outDay };
         }
 
         function renderAll() {
-            document.getElementById('activeShiftLabel').innerText = document.getElementById('selectedShift').value;
-            renderTable(); renderKPIAndCharts();
-        }
+            const mId = appState.selectedModelId;
+            const mIdx = Math.max(0, MODELS_LIST.findIndex(m => m.id === mId));
+            const mObj = MODELS_LIST[mIdx];
 
-        function renderTable() {
-            const data = getShiftData(), shifts = SHIFTS_CONFIG[document.getElementById('selectedShift').value], tbody = document.getElementById('tableBody');
-            if (!tbody) return;
+            document.getElementById('modelDropdown').value = mId;
+            document.getElementById('activeModelLabel').innerText = `${mId} — ${mObj.name}`;
+            document.getElementById('packActiveModelHead').innerText = `${mObj.short} — ${mObj.name}`;
+
+            const orderEl = document.getElementById('orderInput');
+            if (document.activeElement !== orderEl) orderEl.value = Number(appState.orders[mId] || 0);
+
+            document.getElementById('modelPillsBar').innerHTML = MODELS_LIST.map(m => {
+                const active = m.id === mId;
+                return `<button onclick="selectModel('${m.id}')" class="px-2 py-0.5 rounded-full text-[10px] font-bold shrink-0 transition ${
+                    active ? 'bg-brandBlue text-white shadow-sm' : 'bg-slate-100 dark:bg-gray-700 text-slate-600 dark:text-gray-300 hover:bg-slate-200'
+                }">${m.short}</button>`;
+            }).join('');
+
+            const mat = appState.matrix[mId];
+            const order = Number(appState.orders[mId] || 0);
+            const tbody = document.getElementById('ultraTableBody');
             tbody.innerHTML = '';
-            data.forEach((item, index) => {
-                let tFinish = 0;
-                Object.keys(item.hourly || {}).forEach(s => { if (!s.includes('ISTIRAHAT')) tFinish += Number(item.hourly[s].finish || 0); });
-                const isEditable = (currentRole === 'admin_leader');
-                let hHTML = '';
-                shifts.forEach(s => {
-                    if (s.includes('ISTIRAHAT')) hHTML += `<div class="text-[10px] text-orange-500 font-semibold py-0.5">${s}</div>`;
-                    else hHTML += `<div class="flex items-center gap-2 py-0.5 border-b border-gray-100 dark:border-gray-700/50"><span class="w-24 text-[10px] text-gray-500">${s}:</span><input type="number" value="${item.hourly[s]?.raw || 0}" onchange="updateHourly(${index}, '${s}', 'raw', this.value)" class="w-16 px-1 text-center text-[10px] border rounded dark:bg-gray-700" placeholder="Raw"><input type="number" value="${item.hourly[s]?.finish || 0}" onchange="updateHourly(${index}, '${s}', 'finish', this.value)" class="w-16 px-1 text-center text-[10px] font-bold text-emerald-600 border rounded dark:bg-gray-700" placeholder="OK"></div>`;
-                });
-                const tr = document.createElement('tr');
-                tr.className = 'hover:bg-gray-50 dark:hover:bg-gray-700/50 transition align-top';
-                tr.innerHTML = `<td class="p-3 font-bold text-gray-800 dark:text-white whitespace-nowrap">${item.machine}</td>
-                    <td class="p-3"><div class="mb-2">${isEditable ? `<input type="text" value="${item.operator || ''}" onchange="updateVal(${index}, 'operator', this.value)" class="w-full px-2 py-1 border rounded text-xs font-semibold dark:bg-gray-700">` : `<span class="font-bold text-blue-600">${item.operator || '-'}</span>`}</div><div class="bg-gray-50 dark:bg-gray-800/80 p-2 rounded-lg border border-gray-200 dark:border-gray-700">${hHTML}</div></td>
-                    <td class="p-3"><input type="text" value="${item.partName || ''}" onchange="updateVal(${index}, 'partName', this.value)" class="w-full px-2 py-1 border rounded text-xs dark:bg-gray-700"></td>
-                    <td class="p-3 text-center">${isEditable ? `<input type="number" value="${item.target || 0}" onchange="updateTarget(${index}, this.value)" class="w-16 text-center px-2 py-1 border rounded text-xs font-bold dark:bg-gray-700">` : `<span class="font-bold">${item.target || 0}</span>`}</td>
-                    <td class="p-3 text-center font-bold text-emerald-600 dark:text-emerald-400 text-sm">${tFinish}</td>
-                    <td class="p-3 text-center"><input type="number" value="${item.totalReject || 0}" onchange="updateVal(${index}, 'totalReject', this.value)" class="w-16 px-2 py-1 text-center text-xs font-bold text-red-600 border rounded dark:bg-gray-700"></td>
-                    <td class="p-3 text-center font-semibold text-blue-600 dark:text-blue-400">${item.cycleTime || 0}s</td>`;
-                tbody.appendChild(tr);
+
+            appState.machines.forEach((m, rIdx) => {
+                const outHr = m.ct > 0 ? Math.round(3600 / m.ct) : 0;
+                const rowArr = mat[rIdx] || Array(11).fill(0);
+                let rowTot = 0;
+
+                const colorCells = rowArr.map((qty, cIdx) => {
+                    const need = order * Number(qty || 0);
+                    rowTot += need;
+                    return `
+                        <td class="px-0.5 py-0.5 text-center">
+                            <input type="number" min="0" value="${qty || ''}" placeholder="0"
+                                oninput="updateMatrixCell(${rIdx}, ${cIdx}, this.value)"
+                                class="no-spin w-8 text-center text-[10px] font-semibold bg-slate-50 dark:bg-gray-700/60 border border-slate-200 dark:border-gray-600 rounded py-0.5">
+                            <div id="need_${rIdx}_${cIdx}" class="text-[9px] leading-tight mt-0.5 ${need > 0 ? 'font-bold text-brandBlue dark:text-blue-300' : 'text-slate-400'}">${need.toLocaleString('id-ID')}</div>
+                        </td>`;
+                }).join('');
+
+                tbody.innerHTML += `
+                    <tr class="hover:bg-slate-50/80 dark:hover:bg-gray-700/30">
+                        <td class="px-1.5 py-0.5 font-semibold">${m.desc}</td>
+                        <td class="px-0.5 py-0.5 text-center">
+                            <input type="number" min="0" value="${m.magnet}" oninput="updateMachineField(${rIdx}, 'magnet', this.value)"
+                                class="no-spin w-8 text-center border border-slate-200 dark:border-gray-600 rounded py-0.5 bg-transparent">
+                        </td>
+                        <td class="px-0.5 py-0.5 text-center">
+                            <input type="checkbox" ${m.upper ? 'checked' : ''} onchange="updateMachineField(${rIdx}, 'upper', this.checked)">
+                        </td>
+                        <td class="px-0.5 py-0.5 text-center">
+                            <input type="checkbox" ${m.lower ? 'checked' : ''} onchange="updateMachineField(${rIdx}, 'lower', this.checked)">
+                        </td>
+                        <td class="px-0.5 py-0.5 text-center">
+                            <input type="number" min="0" value="${m.mp}" oninput="updateMachineField(${rIdx}, 'mp', this.value)"
+                                class="no-spin w-7 text-center border border-slate-200 dark:border-gray-600 rounded py-0.5 bg-transparent">
+                        </td>
+                        <td class="px-0.5 py-0.5 text-center bg-blue-50/30 dark:bg-blue-900/10">
+                            <input type="number" step="0.1" min="0" value="${Number(m.ct).toFixed(1)}" oninput="updateMachineField(${rIdx}, 'ct', this.value)"
+                                class="no-spin ct-input text-center font-bold text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800 rounded py-0.5 bg-transparent">
+                        </td>
+                        <td id="outHr_${rIdx}" class="px-1 py-0.5 text-center font-bold text-emerald-700 dark:text-emerald-400">${outHr.toLocaleString('id-ID')}</td>
+                        ${colorCells}
+                        <td id="rowTot_${rIdx}" class="px-1.5 py-0.5 text-center font-extrabold bg-slate-50 dark:bg-gray-700/60">${rowTot.toLocaleString('id-ID')}</td>
+                    </tr>`;
+            });
+
+            renderPackingStageActive(mIdx);
+            if (packViewMode === 'all') renderPackingStageAll();
+            renderDynamicValues();
+        }
+
+        function renderPackingStageActive(mIdx) {
+            const tbody = document.getElementById('packStageActiveBody');
+            tbody.innerHTML = '';
+            appState.packingStages.forEach((st, sIdx) => {
+                const v = Number(st.vals[mIdx] || 0);
+                tbody.innerHTML += `
+                    <tr class="hover:bg-slate-50 dark:hover:bg-gray-700/30">
+                        <td class="px-2 py-1 font-semibold">${st.desc}</td>
+                        <td class="px-1 py-0.5 text-center">
+                            <input type="number" min="0" value="${st.mp}" oninput="updatePackStageMp(${sIdx}, this.value)"
+                                class="no-spin w-12 text-center border border-slate-200 dark:border-gray-600 rounded py-0.5 bg-transparent">
+                        </td>
+                        <td class="px-1 py-0.5 text-center bg-blue-50/20 dark:bg-blue-900/10">
+                            <input type="number" min="0" step="1" value="${v > 0 ? v : ''}" placeholder="-"
+                                oninput="updatePackStageVal(${sIdx}, ${mIdx}, this.value)"
+                                class="no-spin w-20 text-center font-bold text-brandBlue dark:text-blue-300 border border-blue-200 dark:border-blue-800 rounded py-0.5 bg-white dark:bg-gray-700">
+                        </td>
+                    </tr>`;
             });
         }
 
-        function updateVal(index, field, val) {
-            const data = getShiftData();
-            data[index][field] = (field === 'operator' || field === 'partName') ? val : (Number(val) || 0);
-            saveDB();
-            if (field === 'totalReject') renderKPIAndCharts();
-        }
+        function renderPackingStageAll() {
+            const thead = document.getElementById('packStageAllHead');
+            const tbody = document.getElementById('packStageAllBody');
+            const tfoot = document.getElementById('packStageAllFoot');
 
-        function updateTarget(index, val) {
-            const data = getShiftData();
-            const target = Number(val) || 0;
-            data[index].target = target;
-            // Hitung otomatis Cycle Time = Waktu Shift Bersih (detik) / Target Output
-            if (target > 0) {
-                data[index].cycleTime = Math.round(NET_SHIFT_SECONDS / target);
-            } else {
-                data[index].cycleTime = 0;
-            }
-            saveDB();
-            renderAll();
-        }
+            thead.innerHTML = `
+                <tr>
+                    <th class="px-2 py-1 text-left">Description</th>
+                    <th class="px-1.5 py-1">MP</th>
+                    ${MODELS_LIST.map((m) => `<th class="px-1.5 py-1 ${m.id === appState.selectedModelId ? 'bg-amber-200 text-slate-900' : ''}" title="${m.name}">${m.short}</th>`).join('')}
+                </tr>`;
 
-        function updateHourly(index, shift, field, val) {
-            const data = getShiftData();
-            if (!data[index].hourly[shift]) data[index].hourly[shift] = { raw: 0, finish: 0 };
-            data[index].hourly[shift][field] = Number(val) || 0;
-            saveDB(); renderAll();
-        }
-
-        function renderKPIAndCharts() {
-            const data = getShiftData();
-            let tTarget = 0, tOutput = 0, tReject = 0, labels = [], targets = [], outputs = [];
-            data.forEach(item => {
-                let mOutput = 0;
-                Object.keys(item.hourly || {}).forEach(s => { if (!s.includes('ISTIRAHAT')) mOutput += Number(item.hourly[s].finish || 0); });
-                tTarget += Number(item.target || 0); tOutput += mOutput; tReject += Number(item.totalReject || 0);
-                labels.push(item.machine); targets.push(item.target || 0); outputs.push(mOutput);
+            tbody.innerHTML = '';
+            appState.packingStages.forEach((st, sIdx) => {
+                tbody.innerHTML += `
+                    <tr>
+                        <td class="px-2 py-1 font-semibold">${st.desc}</td>
+                        <td class="px-1 py-0.5 text-center font-bold">${st.mp}</td>
+                        ${MODELS_LIST.map((m, mIdx) => {
+                            const v = Number(st.vals[mIdx] || 0);
+                            return `<td class="px-0.5 py-0.5 text-center">
+                                <input type="number" min="0" value="${v > 0 ? v : ''}" placeholder="-"
+                                    oninput="updatePackStageVal(${sIdx}, ${mIdx}, this.value)"
+                                    class="no-spin w-10 text-center border border-slate-200 dark:border-gray-600 rounded py-0.5 bg-transparent">
+                            </td>`;
+                        }).join('')}
+                    </tr>`;
             });
-            const avgEff = tTarget > 0 ? ((tOutput / tTarget) * 100).toFixed(1) : 0;
-            document.getElementById('kpiTarget').innerText = tTarget.toLocaleString('id-ID');
-            document.getElementById('kpiOutput').innerText = tOutput.toLocaleString('id-ID');
-            document.getElementById('kpiReject').innerText = tReject.toLocaleString('id-ID');
-            document.getElementById('kpiEfficiency').innerText = `${avgEff}%`;
 
-            const c1 = document.getElementById('machineChart');
-            if (c1) {
-                if (machineChart) machineChart.destroy();
-                machineChart = new Chart(c1.getContext('2d'), {
-                    type: 'bar',
-                    data: { labels, datasets: [{ label: 'Target', data: targets, backgroundColor: '#3B82F6' }, { label: 'Actual Output', data: outputs, backgroundColor: '#10B981' }] },
-                    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'top' } } }
-                });
-            }
-            const shifts = SHIFTS_CONFIG[document.getElementById('selectedShift').value].filter(s => !s.includes('ISTIRAHAT'));
-            const hourlyTotals = shifts.map(s => data.reduce((acc, curr) => acc + Number(curr.hourly[s]?.finish || 0), 0));
-            const c2 = document.getElementById('hourlyChart');
-            if (c2) {
-                if (hourlyChart) hourlyChart.destroy();
-                hourlyChart = new Chart(c2.getContext('2d'), {
-                    type: 'line',
-                    data: { labels: shifts, datasets: [{ label: 'Total Actual Output / Jam', data: hourlyTotals, borderColor: '#10B981', backgroundColor: 'rgba(16, 185, 129, 0.1)', fill: true, tension: 0.3 }] },
-                    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'top' } } }
-                });
-            }
+            tfoot.innerHTML = `
+                <tr>
+                    <td colspan="2" class="px-2 py-1 text-right">No of MP</td>
+                    ${MODELS_LIST.map((_, mIdx) => `<td id="allMp_${mIdx}" class="px-1 py-1 text-center text-brandBlue dark:text-blue-300">${calcModelPackingStats(mIdx).noOfMp}</td>`).join('')}
+                </tr>
+                <tr>
+                    <td colspan="2" class="px-2 py-1 text-right">Bottle Neck</td>
+                    ${MODELS_LIST.map((_, mIdx) => `<td id="allBn_${mIdx}" class="px-1 py-1 text-center text-rose-600 dark:text-rose-400">${calcModelPackingStats(mIdx).bottleNeck}</td>`).join('')}
+                </tr>`;
         }
 
-        function generateShareSummaryText() {
-            return `📊 *LAPORAN PRODUKSI - TOYOPLAS*\n` +
-                   `🏭 *Line 5* (${document.getElementById('selectedShift').value})\n` +
-                   `📅 Tanggal: ${document.getElementById('selectedDate').value}\n` +
-                   `----------------------------------------\n` +
-                   `🎯 Target: ${document.getElementById('kpiTarget').innerText} pcs\n` +
-                   `✅ Actual Output: ${document.getElementById('kpiOutput').innerText} pcs\n` +
-                   `❌ Total NG: ${document.getElementById('kpiReject').innerText} pcs\n` +
-                   `📈 Efisiensi: ${document.getElementById('kpiEfficiency').innerText}\n` +
-                   `----------------------------------------`;
+        function updatePackAllFooter(mIdx) {
+            const st = calcModelPackingStats(mIdx);
+            const mpEl = document.getElementById(`allMp_${mIdx}`);
+            const bnEl = document.getElementById(`allBn_${mIdx}`);
+            if (mpEl) mpEl.innerText = st.noOfMp;
+            if (bnEl) bnEl.innerText = st.bottleNeck;
         }
 
-        function shareGeneral() {
-            const text = generateShareSummaryText();
-            if (navigator.share) navigator.share({ title: 'Laporan Produksi', text }).catch(() => {});
-            else { navigator.clipboard.writeText(text); alert('Ringkasan disalin ke clipboard!'); }
+        function renderDynamicValues() {
+            const mId = appState.selectedModelId;
+            const mIdx = Math.max(0, MODELS_LIST.findIndex(m => m.id === mId));
+            const order = Number(appState.orders[mId] || 0);
+            const mat = appState.matrix[mId];
+
+            const colorNeeds = Array(11).fill(0);
+            const colorPerSet = Array(11).fill(0);
+            let grandNeed = 0;
+
+            appState.machines.forEach((m, rIdx) => {
+                const outHr = m.ct > 0 ? Math.round(3600 / m.ct) : 0;
+                const outEl = document.getElementById(`outHr_${rIdx}`);
+                if (outEl) outEl.innerText = outHr.toLocaleString('id-ID');
+
+                const rowArr = mat[rIdx] || Array(11).fill(0);
+                let rowTot = 0;
+                rowArr.forEach((qty, cIdx) => {
+                    const q = Number(qty || 0);
+                    const need = order * q;
+                    colorPerSet[cIdx] += q;
+                    colorNeeds[cIdx] += need;
+                    rowTot += need;
+
+                    const nEl = document.getElementById(`need_${rIdx}_${cIdx}`);
+                    if (nEl) {
+                        nEl.innerText = need.toLocaleString('id-ID');
+                        nEl.className = `text-[9px] leading-tight mt-0.5 ${need > 0 ? 'font-bold text-brandBlue dark:text-blue-300' : 'text-slate-400'}`;
+                    }
+                });
+                grandNeed += rowTot;
+                const rEl = document.getElementById(`rowTot_${rIdx}`);
+                if (rEl) rEl.innerText = rowTot.toLocaleString('id-ID');
+            });
+
+            const totalSet = colorPerSet.reduce((a, b) => a + b, 0);
+            document.getElementById('injTotalNeed').innerText = grandNeed.toLocaleString('id-ID');
+            document.getElementById('injPerSet').innerText = totalSet.toLocaleString('id-ID');
+
+            document.getElementById('injColorGrid').innerHTML = COLOR_NAMES.map((name, idx) => `
+                <div class="p-1.5 rounded-lg border border-slate-200 dark:border-gray-600 bg-slate-50/70 dark:bg-gray-700/30 text-center">
+                    <div class="text-[10px] font-bold text-slate-600 dark:text-gray-300 truncate">${name}</div>
+                    <div class="text-xs font-extrabold mt-0.5 ${colorNeeds[idx] > 0 ? 'text-brandBlue dark:text-blue-300' : 'text-slate-400'}">${colorNeeds[idx].toLocaleString('id-ID')}</div>
+                    <div class="text-[9px] text-slate-400">${colorPerSet[idx]}/set</div>
+                </div>`).join('');
+
+            const totMag = appState.machines.reduce((a, b) => a + Number(b.magnet || 0), 0);
+            const totMp = appState.machines.reduce((a, b) => a + Number(b.mp || 0), 0);
+            document.getElementById('ultraTableFoot').innerHTML = `
+                <tr>
+                    <td class="px-1.5 py-1 text-right uppercase">Total</td>
+                    <td class="px-1 py-1 text-center">${totMag}</td>
+                    <td class="px-1 py-1 text-center">-</td>
+                    <td class="px-1 py-1 text-center">-</td>
+                    <td class="px-1 py-1 text-center">${totMp}</td>
+                    <td class="px-1 py-1 text-center">-</td>
+                    <td class="px-1 py-1 text-center">-</td>
+                    ${colorNeeds.map(v => `<td class="px-1 py-1 text-center">${v.toLocaleString('id-ID')}</td>`).join('')}
+                    <td class="px-1.5 py-1 text-center bg-slate-200 dark:bg-gray-600">${grandNeed.toLocaleString('id-ID')}</td>
+                </tr>`;
+
+            // Update Ringkasan Packing otomatis dari 9 tahap proses
+            const pStats = calcModelPackingStats(mIdx);
+            document.getElementById('packNoOfMp').innerText = pStats.noOfMp;
+            document.getElementById('packBottleNeck').innerText = pStats.bottleNeck;
+            document.getElementById('packOutHr').innerText = pStats.outHr.toLocaleString('id-ID');
+            document.getElementById('packOutDay').innerText = pStats.outDay.toLocaleString('id-ID');
+
+            const d7 = (pStats.outDay > 0 && order > 0) ? (order / pStats.outDay) : 0;
+            document.getElementById('packDaysText').innerText =
+                `${d7.toFixed(1).replace('.', ',')} | ${(d7 / 2).toFixed(1).replace('.', ',')} | ${(d7 / 3).toFixed(1).replace('.', ',')} hari`;
+
+            document.getElementById('packStageActiveFoot').innerHTML = `
+                <tr>
+                    <td colspan="2" class="px-2 py-1 text-right">No of MP</td>
+                    <td class="px-2 py-1 text-center text-brandBlue dark:text-blue-300">${pStats.noOfMp}</td>
+                </tr>
+                <tr>
+                    <td colspan="2" class="px-2 py-1 text-right">Bottle Neck</td>
+                    <td class="px-2 py-1 text-center text-rose-600 dark:text-rose-400">${pStats.bottleNeck}</td>
+                </tr>`;
+
+            const shapes = { triangle: 0, square: 0, circle: 0 };
+            appState.machines.forEach((m, rIdx) => {
+                const s = m.shape || 'square';
+                const rowQty = (mat[rIdx] || []).reduce((a, b) => a + Number(b || 0), 0);
+                shapes[s] = (shapes[s] || 0) + (order * rowQty);
+            });
+            document.getElementById('shapeSummaryBox').innerHTML = `
+                <div class="flex items-center justify-between px-2 py-1 rounded bg-slate-50 dark:bg-gray-700/40">
+                    <span class="flex items-center gap-1.5 font-semibold"><i class="fas fa-play -rotate-90 text-amber-600 text-[10px]"></i> Segitiga</span>
+                    <span class="font-extrabold">${shapes.triangle.toLocaleString('id-ID')}</span>
+                </div>
+                <div class="flex items-center justify-between px-2 py-1 rounded bg-slate-50 dark:bg-gray-700/40">
+                    <span class="flex items-center gap-1.5 font-semibold"><i class="fas fa-square text-blue-600 text-[10px]"></i> Persegi</span>
+                    <span class="font-extrabold">${shapes.square.toLocaleString('id-ID')}</span>
+                </div>
+                <div class="flex items-center justify-between px-2 py-1 rounded bg-slate-50 dark:bg-gray-700/40">
+                    <span class="flex items-center gap-1.5 font-semibold"><i class="fas fa-circle text-emerald-600 text-[10px]"></i> Lingkaran</span>
+                    <span class="font-extrabold">${shapes.circle.toLocaleString('id-ID')}</span>
+                </div>`;
         }
 
         function exportToExcel() {
-            const data = getShiftData(), date = document.getElementById('selectedDate').value, shift = document.getElementById('selectedShift').value;
-            const rows = data.map((item, index) => {
-                let tFinish = 0; Object.keys(item.hourly || {}).forEach(s => { if (!s.includes('ISTIRAHAT')) tFinish += Number(item.hourly[s].finish || 0); });
-                return { 'No': index + 1, 'Machine': item.machine, 'Operator': item.operator || '-', 'Part Name': item.partName || '-', 'Target': item.target || 0, 'Actual Output': tFinish, 'Total NG': item.totalReject || 0, 'Cycle Time (s)': (item.cycleTime || 0) + 's' };
+            const mId = appState.selectedModelId;
+            const mIdx = Math.max(0, MODELS_LIST.findIndex(m => m.id === mId));
+            const mObj = MODELS_LIST[mIdx];
+            const order = Number(appState.orders[mId] || 0);
+            const mat = appState.matrix[mId];
+
+            const ultraRows = appState.machines.map((m, rIdx) => {
+                const outHr = m.ct > 0 ? Math.round(3600 / m.ct) : 0;
+                const rowArr = mat[rIdx] || Array(11).fill(0);
+                const obj = {
+                    'Model': `${mObj.id} - ${mObj.name}`,
+                    'Order': order,
+                    'Ultrasonic Process': m.desc,
+                    'Magnet': m.magnet,
+                    'Upper': m.upper ? 'Ya' : 'Tidak',
+                    'Lower': m.lower ? 'Ya' : 'Tidak',
+                    'MP': m.mp,
+                    'CT': Number(m.ct).toFixed(1),
+                    'Out./Jam': outHr
+                };
+                let tot = 0;
+                COLOR_NAMES.forEach((cName, cIdx) => {
+                    const need = order * Number(rowArr[cIdx] || 0);
+                    obj[cName] = need;
+                    tot += need;
+                });
+                obj['Total'] = tot;
+                return obj;
             });
-            const ws = XLSX.utils.json_to_sheet(rows), wb = XLSX.utils.book_new();
-            XLSX.utils.book_append_sheet(wb, ws, shift);
-            XLSX.writeFile(wb, `Laporan_Produksi_${shift}_${date}.xlsx`);
+
+            const packRows = appState.packingStages.map(st => {
+                const row = { 'Description': st.desc, 'Man power': st.mp };
+                MODELS_LIST.forEach((m, i) => {
+                    row[m.name] = st.vals[i] || '';
+                });
+                return row;
+            });
+
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(ultraRows), 'Ultrasonic');
+            XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(packRows), 'Capacity Packing');
+            XLSX.writeFile(wb, `Dashboard_Toyoplas_${mId.replace(/\s+/g, '_')}.xlsx`);
         }
 
-        function exportBackupJSON() {
-            const blob = new Blob([JSON.stringify(globalDatabaseCache, null, 2)], { type: 'application/json' });
-            const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
-            a.download = `Backup_Data_${new Date().toISOString().split('T')[0]}.json`; a.click();
-        }
-
-        function importBackupJSON(e) {
-            const file = e.target.files[0]; if (!file) return;
-            const reader = new FileReader();
-            reader.onload = ev => {
-                try {
-                    globalDatabaseCache = JSON.parse(ev.target.result);
-                    saveDB(); renderAll(); alert('Data berhasil dipulihkan!');
-                } catch (err) { alert('Format file tidak valid!'); }
-            };
-            reader.readAsText(file);
+        function resetDefaultData() {
+            if (confirm('Kembalikan data ke pengaturan awal?')) {
+                appState = createDefaultState();
+                saveState();
+                renderAll();
+            }
         }
 
         function toggleDarkMode() {
