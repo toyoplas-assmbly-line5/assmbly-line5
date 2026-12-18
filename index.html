@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Dashboard Kapasitas Assembly - PT Toyoplas</title>
+    <title>Dashboard Capacity Assembly - PT Toyoplas</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
@@ -185,8 +185,12 @@
                             <span class="font-semibold">No of MP (Otomatis)</span>
                             <span id="packNoOfMp" class="font-extrabold text-brandBlue dark:text-blue-300">0</span>
                         </div>
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="font-semibold">Bottle Neck</span>
+                            <span id="packBottleNeckStage" class="font-extrabold text-amber-700 dark:text-amber-300">0</span>
+                        </div>
                         <div class="flex items-center justify-between">
-                            <span class="font-semibold">Bottle Neck / C.T (Detik)</span>
+                            <span class="font-semibold">C.T (Detik)</span>
                             <span id="packBottleNeck" class="font-extrabold text-rose-600 dark:text-rose-400">0</span>
                         </div>
                         <div class="flex items-center justify-between">
@@ -207,7 +211,7 @@
                     </div>
                 </div>
 
-                <!-- Kanan: Tabel Input Description | Man Power | Model (bisa diisi ) -->
+                <!-- Kanan: Tabel Input Description | Man Power | Model -->
                 <div class="lg:col-span-8 space-y-2">
                     <div id="packViewActive" class="overflow-x-auto border border-slate-200 dark:border-gray-700 rounded-lg">
                         <table class="clean-table w-full text-[11px] border-collapse">
@@ -676,6 +680,7 @@
             // Update Ringkasan Packing otomatis dari 9 tahap proses
             const pStats = calcModelPackingStats(mIdx);
             document.getElementById('packNoOfMp').innerText = pStats.noOfMp;
+            document.getElementById('packBottleNeckStage').innerText = pStats.bottleNeck;
             document.getElementById('packBottleNeck').innerText = pStats.bottleNeck;
             document.getElementById('packOutHr').innerText = pStats.outHr.toLocaleString('id-ID');
             document.getElementById('packOutDay').innerText = pStats.outDay.toLocaleString('id-ID');
